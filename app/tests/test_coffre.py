@@ -132,6 +132,22 @@ def test_un_autre_agent_ne_voit_ni_ne_lit_le_dossier(client):
     assert client.post(f"/dossiers/{dossier['id']}/decision", json={"decision": "retenu"}, headers=entetes("agent-2")).status_code == 404
 
 
+def test_la_lecture_d_un_document_est_tracee(client, caplog):
+    dossier = creer(client)
+    client.post(f"/depot/{jeton_du_lien(dossier)}", files={"fichier": ("a.pdf", PDF, "application/pdf")})
+    doc_id = client.get(f"/dossiers/{dossier['id']}", headers=entetes()).json()["documents"][0]["id"]
+    with caplog.at_level("INFO", logger="coffre.securite"):
+        client.get(f"/dossiers/{dossier['id']}/documents/{doc_id}", headers=entetes())
+    assert "evenement_audit=lecture_document agent=agent-1" in caplog.text
+
+
+def test_un_acces_refuse_est_trace(client, caplog):
+    dossier = creer(client, oid="agent-1")
+    with caplog.at_level("WARNING", logger="coffre.securite"):
+        client.get(f"/dossiers/{dossier['id']}", headers=entetes("agent-2"))
+    assert "evenement_securite=acces_refuse" in caplog.text
+
+
 # --- Dépôt par le candidat -------------------------------------------------------------------
 
 def test_lien_inconnu(client):

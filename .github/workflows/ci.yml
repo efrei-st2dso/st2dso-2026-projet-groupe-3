@@ -102,10 +102,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Checkov
+      - name: Checkov (bloquant, exceptions dans .checkov.yaml)
         run: |
           pip install --quiet "checkov==3.4.9"
-          checkov -d infra --framework terraform --compact --quiet --soft-fail
+          checkov --config-file .checkov.yaml
       - run: scripts/install-outils.sh conftest
       - name: Tester les règles (conftest verify)
         run: conftest verify --policy policy

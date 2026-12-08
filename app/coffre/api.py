@@ -57,6 +57,8 @@ def document(dossier_id: str, doc_id: str, agent: str = Depends(auth.agent_coura
     if resultat is None:
         raise HTTPException(404, "document introuvable")
     contenu, mime = resultat
+    # Trace d'audit : qui a lu quel document (une lecture de masse est un signal d'attaque).
+    service.journal.info("evenement_audit=lecture_document agent=%s dossier=%s document=%s", agent, dossier_id, doc_id)
     return Response(contenu, media_type=mime, headers={"Content-Disposition": "attachment", "Cache-Control": "no-store"})
 
 

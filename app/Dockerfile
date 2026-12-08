@@ -6,6 +6,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# Correctifs de sécurité Debian publiés depuis la construction de l'image de base (le rapport Trivy du
+# 08/12 en montrait trois : libpam-modules, libzstd1, zlib1g). La reproductibilité est portée par le digest
+# de l'image de base et par le SBOM de chaque build.
+RUN apt-get update \
+    && apt-get -y --no-install-recommends upgrade \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /srv
 
 COPY requirements.txt .
