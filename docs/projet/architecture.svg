@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 640" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect width="940" height="640" fill="#ffffff"/>
+  <text x="20" y="28" font-size="17" font-weight="700" fill="#0f172a">Coffre Portelune – infrastructure en production (Azure, France Central)</text>
+
+  <!-- Utilisateurs -->
+  <rect x="20" y="90" width="150" height="56" rx="8" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="95" y="114" text-anchor="middle" font-weight="600">Candidat</text>
+  <text x="95" y="132" text-anchor="middle" fill="#475569">navigateur, sans compte</text>
+  <rect x="20" y="250" width="150" height="56" rx="8" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="95" y="274" text-anchor="middle" font-weight="600">Agent</text>
+  <text x="95" y="292" text-anchor="middle" fill="#475569">compte Entra ID</text>
+  <rect x="20" y="410" width="150" height="56" rx="8" fill="#eef2ff" stroke="#6366f1"/>
+  <text x="95" y="434" text-anchor="middle" font-weight="600">Microsoft Entra ID</text>
+  <text x="95" y="452" text-anchor="middle" fill="#475569">émet les jetons</text>
+
+  <!-- Zone Azure -->
+  <rect x="230" y="50" width="690" height="440" rx="12" fill="#f8fafc" stroke="#0078d4" stroke-dasharray="6 4"/>
+  <text x="246" y="72" font-weight="700" fill="#0078d4">Resource group du groupe (rg-st2dso-groupe-3)</text>
+
+  <rect x="260" y="95" width="230" height="96" rx="8" fill="#e0f2fe" stroke="#0369a1"/>
+  <text x="375" y="120" text-anchor="middle" font-weight="700">Container App « ca-coffre »</text>
+  <text x="375" y="140" text-anchor="middle" fill="#334155">API FastAPI, ingress HTTPS seul</text>
+  <text x="375" y="158" text-anchor="middle" fill="#334155">image référencée par digest</text>
+  <text x="375" y="176" text-anchor="middle" fill="#0369a1" font-weight="600">identité managée (système)</text>
+
+  <rect x="260" y="250" width="230" height="64" rx="8" fill="#e0f2fe" stroke="#0369a1"/>
+  <text x="375" y="276" text-anchor="middle" font-weight="700">Job « caj-coffre-purge »</text>
+  <text x="375" y="296" text-anchor="middle" fill="#334155">chaque nuit à 03:00, même image</text>
+
+  <rect x="640" y="95" width="250" height="150" rx="8" fill="#dcfce7" stroke="#15803d"/>
+  <text x="765" y="120" text-anchor="middle" font-weight="700">Compte de stockage Blob</text>
+  <text x="765" y="140" text-anchor="middle" fill="#334155">privé, TLS 1.2, sans clé de compte</text>
+  <rect x="656" y="152" width="218" height="26" rx="4" fill="#ffffff" stroke="#86efac"/>
+  <text x="765" y="170" text-anchor="middle">dossiers (JSON)</text>
+  <rect x="656" y="184" width="218" height="26" rx="4" fill="#ffffff" stroke="#86efac"/>
+  <text x="765" y="202" text-anchor="middle">jetons (empreintes SHA-256)</text>
+  <rect x="656" y="216" width="218" height="22" rx="4" fill="#ffffff" stroke="#86efac"/>
+  <text x="765" y="232" text-anchor="middle">documents (PDF, PNG, JPEG)</text>
+
+  <rect x="260" y="380" width="230" height="64" rx="8" fill="#fef3c7" stroke="#b45309"/>
+  <text x="375" y="406" text-anchor="middle" font-weight="700">Azure Monitor</text>
+  <text x="375" y="426" text-anchor="middle" fill="#334155">alertes : rafale 4xx, erreurs 5xx</text>
+  <rect x="640" y="380" width="250" height="64" rx="8" fill="#fef3c7" stroke="#b45309"/>
+  <text x="765" y="406" text-anchor="middle" font-weight="700">Groupe d'actions</text>
+  <text x="765" y="426" text-anchor="middle" fill="#334155">e-mail à l'astreinte</text>
+
+  <!-- Hors zone : astreinte, registre, pipeline -->
+  <rect x="740" y="520" width="170" height="56" rx="8" fill="#fee2e2" stroke="#b91c1c"/>
+  <text x="825" y="544" text-anchor="middle" font-weight="700">Astreinte</text>
+  <text x="825" y="562" text-anchor="middle" fill="#475569">personne prévenue</text>
+
+  <rect x="230" y="520" width="200" height="72" rx="8" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="330" y="544" text-anchor="middle" font-weight="700">GitHub Container Registry</text>
+  <text x="330" y="564" text-anchor="middle" fill="#475569">image @sha256, signée,</text>
+  <text x="330" y="580" text-anchor="middle" fill="#475569">SBOM et provenance attachés</text>
+
+  <rect x="470" y="520" width="240" height="72" rx="8" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="590" y="544" text-anchor="middle" font-weight="700">GitHub Actions (release.yml)</text>
+  <text x="590" y="564" text-anchor="middle" fill="#475569">environnement « production »</text>
+  <text x="590" y="580" text-anchor="middle" fill="#475569">relecteurs requis, jeton OIDC</text>
+
+  <!-- Flux -->
+  <g stroke="#334155" stroke-width="1.6" fill="none" marker-end="url(#f)">
+    <path d="M170 118 L260 130"/>
+    <path d="M170 278 L260 160"/>
+    <path d="M95 306 L95 410"/>
+    <path d="M490 140 L640 140"/>
+    <path d="M490 282 L560 282 L560 215 L640 215"/>
+    <path d="M260 150 L246 150 L246 412 L260 412" stroke-dasharray="4 3"/>
+    <path d="M490 412 L640 412"/>
+    <path d="M765 444 L825 520"/>
+    <path d="M330 520 L330 502 L510 502 L510 175 L490 175" stroke-dasharray="4 3"/>
+    <path d="M590 520 L590 490"/>
+    <path d="M60 410 L60 340 L215 340 L215 178 L260 178" stroke-dasharray="2 4"/>
+  </g>
+  <g fill="#334155" font-size="12">
+    <text x="176" y="112">HTTPS /depot/{lien}</text>
+    <text x="150" y="222" transform="rotate(-38 150 222)">HTTPS + jeton Entra</text>
+    <text x="102" y="364">connexion</text>
+    <text x="500" y="132">RBAC : Storage Blob Data</text>
+    <text x="500" y="147">Contributor</text>
+    <text x="496" y="272">idem (identité du job)</text>
+    <text x="252" y="352">métriques</text>
+    <text x="500" y="404">alerte</text>
+    <text x="780" y="490">e-mail</text>
+    <text x="68" y="330">clés publiques (JWKS)</text>
+    <text x="516" y="340">pull du digest</text>
+    <text x="598" y="508">OIDC + Terraform apply</text>
+  </g>
+  <text x="20" y="620" fill="#475569" font-size="12">Aucun secret : accès au stockage par identité managée, signature et déploiement par jeton OIDC. L'état Terraform est dans le compte de stockage commun du formateur.</text>
+</svg>
