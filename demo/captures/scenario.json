@@ -1,0 +1,114 @@
+[
+ {
+  "titre": "Le service répond",
+  "acteur": "—",
+  "commande": "GET /health",
+  "statut": 200,
+  "corps": "{\n \"status\": \"ok\"\n}",
+  "note": ""
+ },
+ {
+  "titre": "L'agent crée une demande de dossier",
+  "acteur": "Agent 1",
+  "commande": "POST /dossiers {\"candidat\": \"Camille Test\"}  (jeton Entra ID)",
+  "statut": 201,
+  "corps": "{\n \"id\": \"4fe7e200be74459c9f9c44bb09f3d191\",\n \"candidat\": \"Camille Test\",\n \"statut\": \"en_attente\",\n \"cree_le\": \"2026-12-08T15:59:54.999383+00:00\",\n \"decide_le\": null,\n \"documents\": [],\n \"lien_depot\": \"http://127.0.0.1:8765/depot/ClO4LERRYImEhctOu08dofQ6fT2aWf-vedIyfnH4QlY\"\n}",
+  "note": ""
+ },
+ {
+  "titre": "Le candidat ouvre son lien, sans compte",
+  "acteur": "Candidat",
+  "commande": "GET /depot/ClO4LERRYImEhctOu08dofQ6fT2aWf-v…",
+  "statut": 200,
+  "corps": "{\n \"candidat\": \"Camille Test\",\n \"documents_deposes\": 0\n}",
+  "note": ""
+ },
+ {
+  "titre": "Le candidat dépose une pièce (PDF)",
+  "acteur": "Candidat",
+  "commande": "POST /depot/ClO4LERRYImEhctOu08dofQ6fT2aWf-v…  fichier=cni.pdf",
+  "statut": 201,
+  "corps": "{\n \"documents_deposes\": 1\n}",
+  "note": ""
+ },
+ {
+  "titre": "Un exécutable renommé en .pdf est refusé",
+  "acteur": "Candidat",
+  "commande": "POST /depot/ClO4LERRYImEhctOu08dofQ6fT2aWf-v…  fichier=facture.pdf (en réalité un .exe)",
+  "statut": 422,
+  "corps": "{\n \"detail\": \"format refusé (PDF, PNG ou JPEG uniquement)\"\n}",
+  "note": "Le type est vérifié sur le contenu, pas sur le nom"
+ },
+ {
+  "titre": "L'agent en charge consulte le dossier",
+  "acteur": "Agent 1",
+  "commande": "GET /dossiers/4fe7e200be7…",
+  "statut": 200,
+  "corps": "{\n \"id\": \"4fe7e200be74459c9f9c44bb09f3d191\",\n \"candidat\": \"Camille Test\",\n \"statut\": \"depose\",\n \"cree_le\": \"2026-12-08T15:59:54.999383+00:00\",\n \"decide_le\": null,\n \"documents\": [\n  {\n   \"id\": \"400ed11b9d134f38a6f92820e640638b\",\n   \"nom\": \"cni.pdf\",\n   \"type\": \"application/pdf\",\n   \"taille\": 38\n  }\n ]\n}",
+  "note": ""
+ },
+ {
+  "titre": "L'agent télécharge la pièce",
+  "acteur": "Agent 1",
+  "commande": "GET /dossiers/…/documents/400ed11b9d1…",
+  "statut": 200,
+  "corps": "<38 octets, application/pdf>",
+  "note": ""
+ },
+ {
+  "titre": "Un autre agent ne voit pas le dossier",
+  "acteur": "Agent 2",
+  "commande": "GET /dossiers/4fe7e200be7…",
+  "statut": 404,
+  "corps": "{\n \"detail\": \"dossier introuvable\"\n}",
+  "note": "404, comme si le dossier n'existait pas"
+ },
+ {
+  "titre": "Sans jeton",
+  "acteur": "Inconnu",
+  "commande": "GET /dossiers",
+  "statut": 401,
+  "corps": "{\n \"detail\": \"jeton manquant\"\n}",
+  "note": ""
+ },
+ {
+  "titre": "Jeton forgé avec une autre clé",
+  "acteur": "Attaquant",
+  "commande": "GET /dossiers  (jeton signé par une clé inconnue)",
+  "statut": 401,
+  "corps": "{\n \"detail\": \"jeton invalide\"\n}",
+  "note": ""
+ },
+ {
+  "titre": "L'agent décide : retenu",
+  "acteur": "Agent 1",
+  "commande": "POST /dossiers/4fe7e200be7…/decision  retenu",
+  "statut": 200,
+  "corps": "{\n \"id\": \"4fe7e200be74459c9f9c44bb09f3d191\",\n \"candidat\": \"Camille Test\",\n \"statut\": \"retenu\",\n \"cree_le\": \"2026-12-08T15:59:54.999383+00:00\",\n \"decide_le\": \"2026-12-08T15:59:55.093983+00:00\",\n \"documents\": [\n  {\n   \"id\": \"400ed11b9d134f38a6f92820e640638b\",\n   \"nom\": \"cni.pdf\",\n   \"type\": \"application/pdf\",\n   \"taille\": 38\n  }\n ]\n}",
+  "note": ""
+ },
+ {
+  "titre": "Une seconde décision est refusée",
+  "acteur": "Agent 1",
+  "commande": "POST …/decision  non_retenu",
+  "statut": 409,
+  "corps": "{\n \"detail\": \"décision déjà prise\"\n}",
+  "note": ""
+ },
+ {
+  "titre": "Le lien de dépôt est fermé après la décision",
+  "acteur": "Candidat",
+  "commande": "POST /depot/ClO4LERRYImEhctOu08dofQ6fT2aWf-v…",
+  "statut": 404,
+  "corps": "{\n \"detail\": \"lien invalide ou expiré\"\n}",
+  "note": ""
+ },
+ {
+  "titre": "Les documents sont supprimés 30 jours après la décision",
+  "acteur": "Job de purge",
+  "commande": "python -m coffre.purge   (jour 29, puis jour 31)",
+  "statut": 0,
+  "corps": "jour 29 : 1 document(s) conservé(s)\njour 31 : 1 dossier purgé, 0 document restant\n(avant : 1 document)",
+  "note": ""
+ }
+]

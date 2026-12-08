@@ -1,0 +1,111 @@
+name: ci
+
+# Contrôles de chaque pull request. Rien n'est publié ni déployé ici : la publication et le déploiement
+# n'ont lieu que sur main (release.yml).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  tests:
+    name: Tests de l'application
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+        working-directory: app
+      - run: python -m pytest -q
+        working-directory: app
+
+  secrets:
+    name: Gitleaks (secrets dans l'historique)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # Gitleaks analyse tous les commits, pas seulement le dernier
+      - run: scripts/install-outils.sh gitleaks
+      - run: gitleaks git --redact --verbose --exit-code 1 .
+
+  dependances:
+    name: Revue des dépendances ajoutées
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  image:
+    name: Image (build, scan, SBOM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: docker build -t "$IMAGE:$GITHUB_SHA" app
+      - name: Vérifier le conteneur (non root, /health)
+        run: |
+          uid=$(docker run --rm "$IMAGE:$GITHUB_SHA" id -u)
+          echo "Utilisateur du conteneur : uid $uid"
+          [ "$uid" != "0" ] || { echo "::error::Le conteneur tourne en root"; exit 1; }
+          docker run -d --name api -p 8000:8000 "$IMAGE:$GITHUB_SHA"
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/health || true)
+            [ "$code" = "200" ] && break
+            sleep 1
+          done
+          echo "GET /health : HTTP $code"
+          [ "$code" = "200" ] || { docker logs api; exit 1; }
+      - run: scripts/install-outils.sh trivy
+      - name: Trivy - vulnérabilités de l'image
+        run: |
+          # Rapport complet (informatif), pour le tri.
+          trivy image --severity HIGH,CRITICAL --exit-code 0 "$IMAGE:$GITHUB_SHA"
+          # Contrôle bloquant : critiques qui ont un correctif publié.
+          trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE:$GITHUB_SHA"
+      - name: SBOM (CycloneDX)
+        run: |
+          mkdir -p sbom-out
+          trivy image --format cyclonedx --output sbom-out/sbom.cdx.json "$IMAGE:$GITHUB_SHA"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-cyclonedx
+          path: sbom-out/sbom.cdx.json
+
+  infra:
+    name: Infrastructure (format, validation, scanner, règles)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_wrapper: false
+      - name: Format et validation (sans backend, sans identifiants)
+        working-directory: infra
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Checkov (bloquant, exceptions dans .checkov.yaml)
+        run: |
+          pip install --quiet "checkov==3.4.9"
+          checkov --config-file .checkov.yaml
+      - run: scripts/install-outils.sh conftest
+      - name: Tester les règles (conftest verify)
+        run: conftest verify --policy policy

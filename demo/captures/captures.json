@@ -1,0 +1,67 @@
+{
+ "journal_service": [
+  "WARNING evenement_securite=depot_type_refuse",
+  "INFO evenement_audit=lecture_document agent=agent-1 dossier=4fe7e200be74459c9f9c44bb09f3d191 document=400ed11b9d134f38a6f92820e640638b",
+  "WARNING evenement_securite=acces_refuse dossier=4fe7e200be74459c9f9c44bb09f3d191",
+  "WARNING evenement_securite=auth_absente",
+  "WARNING evenement_securite=auth_invalide",
+  "INFO evenement_audit=decision dossier=4fe7e200be74459c9f9c44bb09f3d191 decision=retenu"
+ ],
+ "pr_rouge": {
+  "url": "https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48100265457",
+  "jobs": [
+   [
+    "Tests de l'application",
+    "échec",
+    "pip refuse requests 2.19.0 (conflit avec idna)"
+   ],
+   [
+    "Gitleaks (secrets dans l'historique)",
+    "réussi",
+    ""
+   ],
+   [
+    "Revue des dépendances ajoutées",
+    "échec",
+    "Dependency review detected vulnerable packages."
+   ],
+   [
+    "Image (build, scan, SBOM)",
+    "échec",
+    "même conflit de dépendances au build"
+   ],
+   [
+    "Infrastructure (format, validation, scanner, règles)",
+    "échec",
+    "CKV_AZURE_34 : conteneur « documents » public"
+   ]
+  ],
+  "checkov": [
+   "terraform scan results:",
+   "",
+   "Passed checks: 13, Failed checks: 1, Skipped checks: 0",
+   "",
+   "Check: CKV_AZURE_34: \"Ensure that 'Public access level' is set to Private for blob containers\"",
+   "\tFAILED for resource: azurerm_storage_container.documents",
+   "\tFile: /main.tf:43-47"
+  ],
+  "diff": [
+   "app/requirements.txt",
+   "+ requests==2.19.0",
+   "",
+   "infra/main.tf  (conteneur « documents »)",
+   "- container_access_type = \"private\"",
+   "+ container_access_type = \"blob\""
+  ]
+ },
+ "pr_verte": {
+  "url": "https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983",
+  "jobs": [
+   "Tests de l'application",
+   "Gitleaks (secrets dans l'historique)",
+   "Revue des dépendances ajoutées",
+   "Image (build, scan, SBOM)",
+   "Infrastructure (format, validation, scanner, règles)"
+  ]
+ }
+}

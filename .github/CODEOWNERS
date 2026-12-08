@@ -1,0 +1,9 @@
+# Toute modification passe par la relecture d'un développeur salarié de Portelune (E1).
+# Le développeur de l'ESN ouvre des pull requests mais n'est pas propriétaire du code :
+# sa relecture ne suffit jamais à fusionner.
+# Remplacer par les logins des trois salariés (ou par une équipe GitHub qui les regroupe).
+*                       @fadao23 @NZTEN10 @TrucKawaii @johnjlg6222
+/infra/                 @fadao23 @NZTEN10 @TrucKawaii @johnjlg6222
+/policy/                @fadao23 @NZTEN10 @TrucKawaii @johnjlg6222
+/.github/               @fadao23 @NZTEN10 @TrucKawaii @johnjlg6222
+/scripts/               @fadao23 @NZTEN10 @TrucKawaii @johnjlg6222

@@ -1,0 +1,9 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+plan.json
+sbom-out/

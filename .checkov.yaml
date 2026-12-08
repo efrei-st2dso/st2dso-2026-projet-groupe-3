@@ -1,0 +1,23 @@
+# Checkov bloque la pull request, sauf pour les contrôles ci-dessous, acceptés un par un.
+# Chaque exception est justifiée dans docs/projet/chaine.md (section Résultats).
+framework:
+  - terraform
+directory:
+  - infra
+compact: true
+quiet: true
+skip-check:
+  # Pas de réseau privé : l'environnement Container Apps partagé n'est pas dans un réseau virtuel du groupe.
+  # L'accès au stockage est protégé par Entra ID (RBAC), sans clé de compte, en TLS 1.2 minimum.
+  - CKV_AZURE_59
+  - CKV2_AZURE_33
+  # Le service n'utilise ni files d'attente (Queue) ni tables : rien à journaliser.
+  - CKV_AZURE_33
+  # Données de test, une région : le stockage LRS suffit (la géo-réplication copierait aussi des données à supprimer).
+  - CKV_AZURE_206
+  # Pas de suppression récupérable : les documents doivent disparaître réellement 30 jours après la décision.
+  - CKV2_AZURE_38
+  # La lecture des documents est tracée par l'application (evenement_audit=lecture_document), pas par un journal de stockage.
+  - CKV2_AZURE_21
+  # Clés gérées par Microsoft : pas de Key Vault, donc pas de secret ni de clé supplémentaire à protéger.
+  - CKV2_AZURE_1
