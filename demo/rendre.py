@@ -1,7 +1,7 @@
 """Génère le support de présentation (PDF) et la vidéo de secours de la démo à partir des captures réelles.
 
 Entrées : demo/captures/scenario.json (échanges réels avec le service), demo/captures/captures.json (journaux,
-runs GitHub Actions). Sorties : docs/projet/presentation.pdf et docs/projet/demo-secours.mp4.
+runs GitHub Actions). Sorties : docs/projet/presentation.pdf et, dans le dossier de travail, diaporama.mp4 (version diaporama, non livrée : la vidéo livrée est l'enregistrement réel de demo/enregistrer.mjs).
 Outils : Playwright (npx playwright screenshot), Pillow, ffmpeg.
 
 Usage : python demo/rendre.py <dossier_de_travail>
@@ -121,6 +121,6 @@ for nom, contenu, duree in video:
     liste.append((png, duree))
 concat = SCENES / "liste.txt"
 concat.write_text("".join(f"file '{p.as_posix()}'\nduration {d}\n" for p, d in liste) + f"file '{liste[-1][0].as_posix()}'\n", encoding="utf-8")
-mp4 = RACINE / "docs/projet/demo-secours.mp4"
+mp4 = TRAVAIL / "diaporama.mp4"
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(concat), "-vf", "fps=10,format=yuv420p", "-c:v", "libx264", "-crf", "30", "-preset", "slow", "-movflags", "+faststart", str(mp4)], check=True)
 print("Vidéo :", mp4, f"({sum(d for _, d in liste)} s)")

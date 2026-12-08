@@ -14,4 +14,4 @@ Service de dépôt de pièces justificatives, livré et exploité par une chaîn
 
 Lancer les tests : `cd app && pip install -r requirements-dev.txt && python -m pytest`.
 
-Support de présentation (`docs/projet/presentation.pdf`, 10 diapositives) et vidéo de secours de la démo (`docs/projet/demo-secours.mp4`, 3 min, sans voix) : déposés pour 9 h 10 le 10/12. Ils sont générés par `demo/rendre.py` à partir d'échanges réels (`demo/serveur_demo.py`, `demo/scenario.py`) et de runs GitHub Actions.
+Support de présentation (`docs/projet/presentation.pdf`, 10 diapositives, généré par `demo/rendre.py`) et vidéo de secours de la démo (`docs/projet/demo-secours.mp4`, 67 s, sans voix) : déposés pour 9 h 10 le 10/12. La vidéo est un enregistrement réel d'un navigateur (`demo/enregistrer.mjs`, Playwright) : le service local (`demo/serveur_demo.py`, faux émetteur Entra ID, démo uniquement) puis des runs GitHub Actions réels.
