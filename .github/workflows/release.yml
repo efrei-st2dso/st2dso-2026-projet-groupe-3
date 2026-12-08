@@ -1,0 +1,170 @@
+name: release
+
+# Sur main uniquement : construit l'image, la contrôle, la publie, la signe (sans clé, identité du workflow),
+# lui attache son SBOM et sa provenance, puis la déploie par son digest après approbation (environnement production).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  IDENTITE: https://github.com/${{ github.repository }}/.github/workflows/release.yml@refs/heads/main
+  EMETTEUR: https://token.actions.githubusercontent.com
+
+jobs:
+  image:
+    name: Construire, contrôler, signer
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # jeton OIDC : signature sans clé
+      attestations: write # provenance
+    outputs:
+      digest: ${{ steps.publier.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Tests
+        working-directory: app
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest -q
+      - run: scripts/install-outils.sh gitleaks trivy
+      - run: gitleaks git --redact --verbose --exit-code 1 .
+      - run: docker build -t "$IMAGE:$GITHUB_SHA" app
+      - name: Trivy - vulnérabilités critiques de l'image (avec correctif)
+        run: |
+          trivy image --severity HIGH,CRITICAL --exit-code 0 "$IMAGE:$GITHUB_SHA"
+          trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE:$GITHUB_SHA"
+      - name: SBOM (CycloneDX)
+        run: |
+          mkdir -p sbom-out
+          trivy image --format cyclonedx --output sbom-out/sbom.cdx.json "$IMAGE:$GITHUB_SHA"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-cyclonedx
+          path: sbom-out/sbom.cdx.json
+      - name: Publier l'image (tag = commit)
+        id: publier
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          # Plusieurs essais : au premier envoi, GHCR refuse parfois l'image le temps de créer le paquet.
+          for essai in 1 2 3; do
+            docker push "$IMAGE:$GITHUB_SHA" && break
+            [ "$essai" = 3 ] && exit 1
+            sleep 15
+          done
+          REF=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+          echo "REF=$REF" >> "$GITHUB_ENV"
+          echo "digest=${REF##*@}" >> "$GITHUB_OUTPUT"
+          echo "Image publiée : $REF"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Signer l'image et attacher le SBOM
+        run: |
+          cosign sign --yes "$REF"
+          cosign attest --yes --predicate sbom-out/sbom.cdx.json --type cyclonedx "$REF"
+      - name: Provenance de construction (commit, workflow, runner)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.publier.outputs.digest }}
+          push-to-registry: true
+      - name: Vérifier signature, SBOM et provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Identité vérifiée : $IDENTITE"
+          cosign verify --certificate-identity "$IDENTITE" --certificate-oidc-issuer "$EMETTEUR" "$REF" > /dev/null
+          cosign verify-attestation --type cyclonedx --certificate-identity "$IDENTITE" --certificate-oidc-issuer "$EMETTEUR" "$REF" > /dev/null
+          gh attestation verify "oci://$REF" --repo "$GITHUB_REPOSITORY" > /dev/null
+          echo "Signature, SBOM et provenance vérifiés pour $REF"
+
+  deploiement:
+    name: Déployer (après approbation)
+    needs: image
+    # Sans configuration Azure dans le dépôt (variables AZURE_*), le déploiement est ignoré, pas en échec.
+    if: vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    # Environnement protégé : relecteurs requis, ni l'auteur ni le développeur de l'ESN n'approuvent seuls.
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+      id-token: write # connexion à Azure par OIDC, aucun secret stocké
+    env:
+      DIGEST: ${{ needs.image.outputs.digest }}
+      TF_IN_AUTOMATION: "true"
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
+      TF_VAR_auth_tenant_id: ${{ vars.AUTH_TENANT_ID }}
+      TF_VAR_auth_audience: ${{ vars.AUTH_AUDIENCE }}
+      TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Vérifier l'origine de l'image avant tout plan (bloquant)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          REF="$IMAGE@$DIGEST"
+          echo "Identité exigée : $IDENTITE"
+          cosign verify --certificate-identity "$IDENTITE" --certificate-oidc-issuer "$EMETTEUR" "$REF" > /dev/null
+          gh attestation verify "oci://$REF" --repo "$GITHUB_REPOSITORY" > /dev/null
+          echo "TF_VAR_image=$REF" >> "$GITHUB_ENV"
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_wrapper: false
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Init
+        working-directory: infra
+        run: >
+          terraform init
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=${{ vars.TFSTATE_CONTAINER }}"
+          -backend-config="key=coffre.tfstate"
+      - name: Plan
+        working-directory: infra
+        run: |
+          terraform plan -out=tfplan
+          # Le JSON du plan peut contenir des valeurs sensibles : jamais affiché ni publié.
+          terraform show -json tfplan > plan.json
+      - run: scripts/install-outils.sh conftest
+      - name: Règles sur le plan (bloquant)
+        run: conftest test infra/plan.json --policy policy
+      - name: Apply
+        working-directory: infra
+        run: terraform apply -auto-approve tfplan
+      - name: Vérifier l'API déployée
+        working-directory: infra
+        run: |
+          url=$(terraform output -raw api_url)
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$url/health" || true)
+            [ "$code" = "200" ] && break
+            sleep 10
+          done
+          echo "GET $url/health : HTTP $code"
+          [ "$code" = "200" ]
