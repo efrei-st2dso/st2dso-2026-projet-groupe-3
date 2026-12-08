@@ -43,7 +43,7 @@ resource "azurerm_storage_container" "jetons" {
 resource "azurerm_storage_container" "documents" {
   name                  = "documents"
   storage_account_id    = azurerm_storage_account.coffre.id
-  container_access_type = "private"
+  container_access_type = "blob"
 }
 
 # --- API et purge planifiée ----------------------------------------------------------------------
