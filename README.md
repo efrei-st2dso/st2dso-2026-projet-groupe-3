@@ -9,8 +9,9 @@ Service de dépôt de pièces justificatives, livré et exploité par une chaîn
 | `policy/` | Règles Rego sur le plan Terraform, et leurs tests |
 | `.github/workflows/` | `ci.yml` (PR), `release.yml` (main : publication, signature, déploiement), `nightly.yml` (CVE, dérive), `dependabot-auto.yml` |
 | `scripts/` | Installation des outils (versions et SHA-256 fixés), protections du dépôt |
+| `demo/` | Serveur et scénario de démonstration (faux émetteur Entra ID local, démo uniquement), générateur du support et de la vidéo |
 | `docs/projet/` | Livrables : `menaces.md`, `chaine.md`, `decisions.md`, `architecture.svg`, `mise-en-service.md` |
 
 Lancer les tests : `cd app && pip install -r requirements-dev.txt && python -m pytest`.
 
-Support de présentation et vidéo de secours de la démo : dans `docs/projet/` avant 9 h 10 le 10/12.
+Support de présentation (`docs/projet/presentation.pdf`, 10 diapositives) et vidéo de secours de la démo (`docs/projet/demo-secours.mp4`, 3 min, sans voix) : déposés pour 9 h 10 le 10/12. Ils sont générés par `demo/rendre.py` à partir d'échanges réels (`demo/serveur_demo.py`, `demo/scenario.py`) et de runs GitHub Actions.
