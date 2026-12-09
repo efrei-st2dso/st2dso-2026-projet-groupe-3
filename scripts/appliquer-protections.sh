@@ -54,11 +54,6 @@ gh api -X PUT "repos/$REPO/environments/production" --input - <<JSON
 }
 JSON
 
-echo "Environnement derive (lecture seule, sans relecteur)"
-gh api -X PUT "repos/$REPO/environments/derive" --input - <<JSON
-{"deployment_branch_policy": {"protected_branches": true, "custom_branch_policies": false}}
-JSON
-
 echo "Alertes et corrections automatiques de dépendances, fusion automatique"
 gh api -X PUT "repos/$REPO/vulnerability-alerts"
 gh api -X PUT "repos/$REPO/automated-security-fixes"

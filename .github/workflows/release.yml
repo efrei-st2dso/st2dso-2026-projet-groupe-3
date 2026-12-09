@@ -96,8 +96,8 @@ jobs:
   deploiement:
     name: Déployer (après approbation)
     needs: image
-    # Sans configuration Azure dans le dépôt (variables AZURE_*), le déploiement est ignoré, pas en échec.
-    if: vars.AZURE_CLIENT_ID != ''
+    # Sans les variables Azure du dépôt, le déploiement est ignoré, pas en échec.
+    if: vars.AZURE_CLIENT_ID_DEPLOY != ''
     runs-on: ubuntu-latest
     # Environnement protégé : relecteurs requis, ni l'auteur ni le développeur de l'ESN n'approuvent seuls.
     environment: production
@@ -109,12 +109,12 @@ jobs:
       DIGEST: ${{ needs.image.outputs.digest }}
       TF_IN_AUTOMATION: "true"
       ARM_USE_OIDC: "true"
-      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_DEPLOY }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
-      TF_VAR_auth_tenant_id: ${{ vars.AUTH_TENANT_ID }}
-      TF_VAR_auth_audience: ${{ vars.AUTH_AUDIENCE }}
+      TF_VAR_auth_tenant_id: ${{ vars.AUTH_TENANT_ID || vars.AZURE_TENANT_ID }}
+      TF_VAR_auth_audience: ${{ vars.AUTH_AUDIENCE || 'api://coffre-portelune-g3' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -133,7 +133,7 @@ jobs:
           terraform_wrapper: false
       - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          client-id: ${{ vars.AZURE_CLIENT_ID_DEPLOY }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Init

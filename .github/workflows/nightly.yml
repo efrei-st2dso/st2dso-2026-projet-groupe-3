@@ -58,22 +58,21 @@ jobs:
 
   derive:
     name: Dérive de l'infrastructure (modification manuelle)
-    # Ignoré tant que le dépôt n'a pas la configuration Azure en lecture seule (voir docs/projet/mise-en-service.md).
-    if: vars.AZURE_CLIENT_ID_LECTURE != ''
+    # Identité en lecture seule fournie par le formateur : acceptée pour les jobs de la branche main (AZURE.md).
+    if: vars.AZURE_CLIENT_ID_PLAN != ''
     runs-on: ubuntu-latest
-    environment: derive
     permissions:
       contents: read
       id-token: write
       issues: write
     env:
       ARM_USE_OIDC: "true"
-      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_LECTURE }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PLAN }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
-      TF_VAR_auth_tenant_id: ${{ vars.AUTH_TENANT_ID }}
-      TF_VAR_auth_audience: ${{ vars.AUTH_AUDIENCE }}
+      TF_VAR_auth_tenant_id: ${{ vars.AUTH_TENANT_ID || vars.AZURE_TENANT_ID }}
+      TF_VAR_auth_audience: ${{ vars.AUTH_AUDIENCE || 'api://coffre-portelune-g3' }}
       # Valeur de remplacement : -refresh-only compare l'état à la réalité, pas à la configuration.
       TF_VAR_image: ghcr.io/placeholder@sha256:0000000000000000000000000000000000000000000000000000000000000000
     steps:
@@ -83,7 +82,7 @@ jobs:
           terraform_wrapper: false
       - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID_LECTURE }}
+          client-id: ${{ vars.AZURE_CLIENT_ID_PLAN }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Init
