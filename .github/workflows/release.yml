@@ -115,7 +115,6 @@ jobs:
       TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
       TF_VAR_auth_tenant_id: ${{ vars.AUTH_TENANT_ID }}
       TF_VAR_auth_audience: ${{ vars.AUTH_AUDIENCE }}
-      TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4

@@ -74,7 +74,6 @@ jobs:
       TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
       TF_VAR_auth_tenant_id: ${{ vars.AUTH_TENANT_ID }}
       TF_VAR_auth_audience: ${{ vars.AUTH_AUDIENCE }}
-      TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
       # Valeur de remplacement : -refresh-only compare l'état à la réalité, pas à la configuration.
       TF_VAR_image: ghcr.io/placeholder@sha256:0000000000000000000000000000000000000000000000000000000000000000
     steps:

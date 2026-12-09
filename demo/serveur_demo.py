@@ -37,4 +37,24 @@ fichier_cle.write_bytes(
 )
 auth.cle_de_signature = lambda token: cle.public_key()
 
+# Interface Swagger, démo uniquement : la production la désactive (api.py).
+from fastapi.openapi.docs import get_swagger_ui_html  # noqa: E402
+from fastapi.openapi.utils import get_openapi  # noqa: E402
+
+
+
+def _schema():
+    s = get_openapi(title=app.title, version="demo", routes=app.routes)
+    s.setdefault("components", {})["securitySchemes"] = {"jeton": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT Entra ID"}}
+    for chemin, ops in s["paths"].items():
+        if not chemin.startswith("/dossiers"):
+            continue
+        for op in ops.values():
+            op["security"] = [{"jeton": []}]
+    return s
+
+
+app.add_api_route("/openapi.json", _schema, include_in_schema=False)
+app.add_api_route("/docs", lambda: get_swagger_ui_html(openapi_url="/openapi.json", title=app.title), include_in_schema=False)
+
 uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

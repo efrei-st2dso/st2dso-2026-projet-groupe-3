@@ -42,18 +42,7 @@
   <rect x="656" y="216" width="218" height="22" rx="4" fill="#ffffff" stroke="#86efac"/>
   <text x="765" y="232" text-anchor="middle">documents (PDF, PNG, JPEG)</text>
 
-  <rect x="260" y="380" width="230" height="64" rx="8" fill="#fef3c7" stroke="#b45309"/>
-  <text x="375" y="406" text-anchor="middle" font-weight="700">Azure Monitor</text>
-  <text x="375" y="426" text-anchor="middle" fill="#334155">alertes : rafale 4xx, erreurs 5xx</text>
-  <rect x="640" y="380" width="250" height="64" rx="8" fill="#fef3c7" stroke="#b45309"/>
-  <text x="765" y="406" text-anchor="middle" font-weight="700">Groupe d'actions</text>
-  <text x="765" y="426" text-anchor="middle" fill="#334155">e-mail à l'astreinte</text>
-
-  <!-- Hors zone : astreinte, registre, pipeline -->
-  <rect x="740" y="520" width="170" height="56" rx="8" fill="#fee2e2" stroke="#b91c1c"/>
-  <text x="825" y="544" text-anchor="middle" font-weight="700">Astreinte</text>
-  <text x="825" y="562" text-anchor="middle" fill="#475569">personne prévenue</text>
-
+  <!-- Hors zone : registre, pipeline -->
   <rect x="230" y="520" width="200" height="72" rx="8" fill="#f1f5f9" stroke="#64748b"/>
   <text x="330" y="544" text-anchor="middle" font-weight="700">GitHub Container Registry</text>
   <text x="330" y="564" text-anchor="middle" fill="#475569">image @sha256, signée,</text>
@@ -71,9 +60,6 @@
     <path d="M95 306 L95 410"/>
     <path d="M490 140 L640 140"/>
     <path d="M490 282 L560 282 L560 215 L640 215"/>
-    <path d="M260 150 L246 150 L246 412 L260 412" stroke-dasharray="4 3"/>
-    <path d="M490 412 L640 412"/>
-    <path d="M765 444 L825 520"/>
     <path d="M330 520 L330 502 L510 502 L510 175 L490 175" stroke-dasharray="4 3"/>
     <path d="M590 520 L590 490"/>
     <path d="M60 410 L60 340 L215 340 L215 178 L260 178" stroke-dasharray="2 4"/>
@@ -85,9 +71,6 @@
     <text x="500" y="132">RBAC : Storage Blob Data</text>
     <text x="500" y="147">Contributor</text>
     <text x="496" y="272">idem (identité du job)</text>
-    <text x="252" y="352">métriques</text>
-    <text x="500" y="404">alerte</text>
-    <text x="780" y="490">e-mail</text>
     <text x="68" y="330">clés publiques (JWKS)</text>
     <text x="516" y="340">pull du digest</text>
     <text x="598" y="508">OIDC + Terraform apply</text>
