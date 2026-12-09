@@ -136,15 +136,15 @@ function carte(s, x, y, w, h, titre, lignes, couleur = CIEL) {
   };
   stat(0.6, "86 → 80", "vulnérabilités Trivy, toutes dans Debian, 0 en Python. 3 corrigées (apt upgrade), 2 critiques sans correctif acceptées, 78 HIGH suivies.");
   stat(6.9, "9 → 0", "échecs Checkov : 7 contrôles acceptés un par un dans .checkov.yaml ; une trace d'audit ajoutée pour les lectures.");
-  s.addText("Revue des dépendances en échec au premier run (graphe désactivé) : corrigé. Gitleaks : 0 secret. 21 tests applicatifs et 11 tests Rego verts. Une PR dangereuse volontaire a été bloquée. Publication signée verte sur main.", { x: 0.6, y: 4.9, w: 12.1, h: 1.4, fontFace: CORPS, fontSize: 18, color: TEXTE, valign: "top", margin: 0, isTextBox: true });
+  s.addText("Revue des dépendances en échec au premier run (graphe désactivé) : corrigé. Gitleaks : 0 secret. 21 tests applicatifs et 11 tests Rego verts. Une PR dangereuse volontaire a été bloquée. Publication signée et déploiement sur Azure réussis.", { x: 0.6, y: 4.9, w: 12.1, h: 1.4, fontFace: CORPS, fontSize: 18, color: TEXTE, valign: "top", margin: 0, isTextBox: true });
 }
 
 // 11 — Coûts et limites
 {
-  const s = base("Ce que ça coûte, et ce qui reste", "Honnêteté : le déploiement Azure n'a pas tourné dans ce dépôt (identités du formateur). Même mécanisme prouvé au TP 4.");
+  const s = base("Ce que ça coûte, et ce qui reste", "Honnêteté : pas d'application Entra ID pour les agents, et la dérive de nuit ne couvre que le stockage.");
   carte(s, 0.6, 1.6, 3.9, 4.9, "Coût", ["Une astreinte pour approuver les déploiements", "Des exceptions Checkov à relire", "Une PR à relire pour chaque montée majeure"]);
-  carte(s, 4.7, 1.6, 3.9, 4.9, "Prouvé sur main", [{ t: "Publication, signature, SBOM, provenance, vérification (run vert)", c: VERT }, "PR dangereuse bloquée par les contrôles"], VERT);
-  carte(s, 8.8, 1.6, 3.9, 4.9, "Pas encore prouvé", [{ t: "Déploiement sur Azure : identités du formateur", c: AMBRE }, "E6 écartée : traces d'audit seulement"], AMBRE);
+  carte(s, 4.7, 1.6, 3.9, 4.9, "Prouvé", [{ t: "Publication signée, SBOM et provenance vérifiés (run vert)", c: VERT }, { t: "Déploiement sur Azure par digest, approuvé par un salarié : le service répond (/health 200)", c: VERT }, "PR dangereuse bloquée par les contrôles"], VERT);
+  carte(s, 8.8, 1.6, 3.9, 4.9, "Limites", [{ t: "Pas d'application Entra ID : aucun agent ne peut encore obtenir de jeton", c: AMBRE }, { t: "Dérive de nuit limitée au stockage", c: AMBRE }, "E6 écartée : traces d'audit seulement"], AMBRE);
 }
 
 await pres.writeFile({ fileName: sortie });

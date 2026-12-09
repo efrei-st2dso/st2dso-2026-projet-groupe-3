@@ -11,10 +11,11 @@ const jetons = JSON.parse(fs.readFileSync(jetonsFichier, "utf-8"));
 const BASE = "http://127.0.0.1:8765";
 const REPO = "https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3";
 const RUN_ROUGE = `${REPO}/actions/runs/48100265457`;
-const RUN_RELEASE = `${REPO}/actions/runs/48121415027`;
+const RUN_RELEASE = `${REPO}/actions/runs/48369810565`; // publication signée puis déploiement sur Azure
+const AZURE = "https://projet-g3-coffre.wonderfulcliff-67725120.francecentral.azurecontainerapps.io";
 
 // Débuts de section, en secondes depuis le début de la vidéo.
-const DEBUTS = { etape1: 7, etape2: 22, etape3: 36, etape4: 50, etape5: 64, pr: 82, motif: 97, checks: 112, release: 126, fin: 142 };
+const DEBUTS = { etape1: 7, etape2: 22, etape3: 36, etape4: 50, etape5: 64, pr: 82, motif: 97, checks: 112, release: 126, sante: 142, refus: 154, fin: 166 };
 
 const navigateur = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, headless: true });
 const contexte = await navigateur.newContext({
@@ -176,7 +177,26 @@ await page.evaluate((v) => window.scrollTo({ top: v, behavior: "smooth" }), 380)
 await legende("La revue des dépendances, les tests et Checkov arrêtent la PR : le motif est écrit dans le run");
 
 await aller(`${REPO}/pull/2/checks`, "Sur la PR : 4 contrôles sur 5 en échec, la fusion est refusée", DEBUTS.checks);
-await aller(RUN_RELEASE, "Sur main, après fusion : l'image est signée, le SBOM et la provenance sont attachés et vérifiés (run vert)", DEBUTS.release);
+await aller(RUN_RELEASE, "Sur main : image signée, SBOM et provenance vérifiés, puis déploiement approuvé par un salarié : run vert", DEBUTS.release);
+
+// ---------- Partie 3 : le service réellement déployé sur Azure ----------
+// Réponses réelles du service déployé : on interroge l'adresse Azure pendant l'enregistrement et on affiche la réponse en grand.
+async function reponseReelle(url, texte, debut, couleur) {
+  await jusqua(debut - 1.5);
+  const r = await page.request.get(url);
+  const corps = (await r.text()).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+  await page.setContent(`<!doctype html><meta charset="utf-8"><body style="margin:0;background:#0f172a;color:#e2e8f0;font-family:Consolas,'Courier New',monospace">
+    <div style="padding:70px 80px">
+      <div style="color:#38bdf8;font-size:28px;word-break:break-all">GET ${url}</div>
+      <div style="font-size:64px;font-weight:700;margin:34px 0;color:${couleur}">HTTP ${r.status()}</div>
+      <pre style="font-size:46px;margin:0;color:#f8fafc">${corps}</pre>
+      <div style="color:#94a3b8;font-size:24px;margin-top:50px;font-family:'Segoe UI',Arial,sans-serif">Réponse réelle du service déployé par le pipeline</div>
+    </div></body>`);
+  await jusqua(debut);
+  await legende(texte);
+}
+await reponseReelle(`${AZURE}/health`, "Le service tourne sur Azure (projet-g3-coffre) : GET /health répond 200", DEBUTS.sante, "#4ade80");
+await reponseReelle(`${AZURE}/dossiers`, "Sans jeton d'agent, l'API refuse : 401, « jeton manquant »", DEBUTS.refus, "#fbbf24");
 
 await jusqua(DEBUTS.fin);
 await contexte.close();
