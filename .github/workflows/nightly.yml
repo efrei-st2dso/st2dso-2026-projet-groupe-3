@@ -23,7 +23,7 @@ jobs:
       packages: read
       issues: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: scripts/install-outils.sh trivy
       - name: Scanner l'image du dernier commit de main
         id: scan
@@ -77,7 +77,7 @@ jobs:
       # Valeur de remplacement : -refresh-only compare l'état à la réalité, pas à la configuration.
       TF_VAR_image: ghcr.io/placeholder@sha256:0000000000000000000000000000000000000000000000000000000000000000
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_wrapper: false
