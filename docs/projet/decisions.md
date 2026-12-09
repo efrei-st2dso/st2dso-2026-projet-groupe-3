@@ -8,7 +8,7 @@ Les liens « commit » pointent vers le commit [`b00d2e7`](https://github.com/ef
 
 - *Pourquoi* : GitHub Actions parle nativement OIDC à Azure (aucun secret de déploiement), GHCR et la signature sans clé s'y intègrent, et Dependabot, le secret scanning et la protection de branche couvrent E1, E2 et E4 sans outil de plus. Azure apporte des identités managées (aucune clé de stockage) et Entra ID, que les agents d'une entreprise utilisent déjà. Un environnement Container Apps partagé et un état Terraform commun sont fournis par le formateur : le groupe n'a pas à payer ni à opérer un cluster.
 - *Écarté* : un PaaS à tableau de bord (secrets saisis à la main, pas d'identité managée) ; un cluster Kubernetes ou des machines à nous (charge d'exploitation disproportionnée pour trois salariés et un développeur de l'ESN) ; un autre cloud public (même modèle, mais il fallait tout reconstruire sans gain pour les exigences).
-- *Risque accepté* : dépendance à l'abonnement du formateur (les identités fédérées de ce dépôt doivent être créées par lui, voir `mise-en-service.md`), et à GitHub, Sigstore et Entra ID comme tiers de confiance.
+- *Risque accepté* : dépendance à l'abonnement du formateur, qui a créé les identités du pipeline (`AZURE.md`), et à GitHub, Sigstore et Entra ID comme tiers de confiance.
 
 ## 1. Ce qui bloque la mise en production (E1, E4)
 
@@ -61,7 +61,7 @@ E2 : aucun secret de production dans le dépôt ni connu d'un développeur. Le p
 
 ### Choix
 
-**D**. Le pipeline se connecte à Azure avec un jeton OIDC de courte durée ; l'identité fédérée n'accepte que le sujet `environment:production` (l'ESN et les PR n'y accèdent pas). L'API et le job de purge accèdent au stockage par identité managée, avec un rôle limité à ce compte ; le compte n'a pas de clé (`shared_access_key_enabled = false`). Les agents présentent un jeton Entra ID, vérifié (signature, émetteur, audience, expiration) avec les clés publiques du tenant : l'API ne détient rien de secret. Le jeton du lien de candidat n'est jamais stocké, seule son empreinte SHA-256 l'est.
+**D**. Le pipeline se connecte à Azure avec un jeton OIDC de courte durée ; deux identités fédérées existent : celle de déploiement n'accepte que le sujet `environment:production` (l'ESN et les PR n'y accèdent pas), celle de plan est en lecture seule. L'API et le job de purge accèdent au stockage par identité managée, avec un rôle limité à ce compte ; le compte n'a pas de clé (`shared_access_key_enabled = false`). Les agents présentent un jeton Entra ID, vérifié (signature, émetteur, audience, expiration) avec les clés publiques du tenant : l'API ne détient rien de secret. Le jeton du lien de candidat n'est jamais stocké, seule son empreinte SHA-256 l'est.
 
 ### Options écartées et pourquoi
 
@@ -74,7 +74,7 @@ E2 : aucun secret de production dans le dépôt ni connu d'un développeur. Le p
 - Un workflow modifié et fusionné s'exécute avec les droits de l'identité de déploiement après approbation : d'où CODEOWNERS sur `.github/`, `infra/` et `policy/`, et l'approbation humaine de l'environnement.
 - Dépendance totale à Entra ID et à GitHub OIDC : une compromission du tenant ouvre l'API.
 - L'identité de déploiement a besoin de pouvoir attribuer des rôles sur le resource group (attribution aux identités managées), donc de droits plus larges que ce que fait l'API.
-- Les identités fédérées et l'application Entra des agents doivent être créées par le formateur ou un administrateur (`mise-en-service.md`) : sans elles, le job de déploiement est ignoré.
+- Les identités du pipeline sont fournies par le formateur. Il manque l'application Entra ID des agents (`mise-en-service.md`) : le service se déploie, mais aucun agent ne peut encore obtenir de jeton accepté.
 
 ### Trace (commit ou run)
 

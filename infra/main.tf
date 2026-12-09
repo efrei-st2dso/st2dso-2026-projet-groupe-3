@@ -9,8 +9,8 @@ resource "random_string" "suffixe" {
 }
 
 locals {
-  groupe = trimprefix(var.resource_group_name, "rg-st2dso-")
-  app    = "ca-coffre-${local.groupe}"
+  # Les noms d'applications sont uniques dans l'environnement partagé : préfixe imposé projet-g3-.
+  app = "projet-g3-coffre"
 }
 
 # --- Stockage des dossiers et des documents ------------------------------------------------------
@@ -113,7 +113,7 @@ resource "azurerm_container_app" "api" {
 
 # Suppression des documents 30 jours après la décision : même image, commande différente.
 resource "azurerm_container_app_job" "purge" {
-  name                         = "caj-coffre-purge-${local.groupe}"
+  name                         = "projet-g3-purge"
   location                     = data.azurerm_container_app_environment.env.location
   resource_group_name          = data.azurerm_resource_group.rg.name
   container_app_environment_id = data.azurerm_container_app_environment.env.id
