@@ -105,7 +105,7 @@ E3 : pour la version en production, dire quel code, quelles dépendances et quel
 
 ### Risque accepté
 
-- Azure Container Apps ne vérifie pas les signatures : le contrôle est dans le pipeline. Quelqu'un qui déploie à la main avec des droits Azure le contourne ; seul le scan de dérive nocturne le verrait (décision 4).
+- Azure Container Apps ne vérifie pas les signatures : le contrôle est dans le pipeline. Quelqu'un qui déploie à la main avec des droits Azure le contourne ; seul le scan de dérive nocturne le verrait, s'il fonctionnait (il est en échec, voir `chaine.md`) (décision 4).
 - La signature sans clé publie l'identité du workflow (dépôt, branche) dans un journal de transparence public. Acceptable ici : le dépôt et l'image sont publics.
 - La provenance prouve l'origine, pas l'innocuité du code ; le SBOM ne liste pas ce qui n'est pas installé par `apt` ou `pip` (binaire copié à la main).
 - La confiance repose sur GitHub et Sigstore.
@@ -141,11 +141,11 @@ E5 : une configuration dangereuse ne se déploie pas, et une modification à la 
 
 - Les règles lisent le plan, pas Azure : un réglage non couvert par une règle passe. La couverture est celle des six règles.
 - La dérive est repérée la nuit suivante, pas à l'instant : une modification manuelle peut durer jusqu'à 24 h avant d'être signalée.
-- La comparaison nocturne ne couvre que le stockage et ses rôles : l'identité de lecture fournie ne peut pas rafraîchir les Container Apps. Le plan réel et les règles sont évalués à chaque déploiement.
+- Le plan de dérive nocturne échoue : l'identité de lecture fournie ne peut pas rafraîchir les Container Apps (403 sur la lecture des secrets), même en le limitant au stockage. Une modification manuelle n'est donc pas repérée la nuit ; les règles sont évaluées à chaque déploiement.
 
 ### Trace (commit ou run)
 
-[`policy/coffre.rego`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/policy/coffre.rego) et [`coffre_test.rego`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/policy/coffre_test.rego), [`.checkov.yaml`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/.checkov.yaml), `conftest verify` : 12 tests réussis et Checkov bloquant à 0 échec dans le [run](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983). Le premier run, où Checkov remontait 9 échecs, est [ici](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48094751589). Dérive : job `derive` de `nightly.yml` (limité au stockage, voir `chaine.md`).
+[`policy/coffre.rego`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/policy/coffre.rego) et [`coffre_test.rego`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/policy/coffre_test.rego), [`.checkov.yaml`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/.checkov.yaml), `conftest verify` : 12 tests réussis et Checkov bloquant à 0 échec dans le [run](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983). Le premier run, où Checkov remontait 9 échecs, est [ici](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48094751589). Dérive : job `derive` de `nightly.yml` (en échec, voir `chaine.md`).
 
 ## 5. Décision libre : protéger les données des candidats dans le service (liens, cloisonnement, conservation)
 

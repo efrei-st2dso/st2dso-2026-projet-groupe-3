@@ -141,10 +141,10 @@ function carte(s, x, y, w, h, titre, lignes, couleur = CIEL) {
 
 // 11 — Coûts et limites
 {
-  const s = base("Ce que ça coûte, et ce qui reste", "Honnêteté : pas d'application Entra ID pour les agents, et la dérive de nuit ne couvre que le stockage.");
+  const s = base("Ce que ça coûte, et ce qui reste", "Honnêteté : pas d'application Entra ID pour les agents, et le plan de dérive de nuit échoue (identité de lecture insuffisante).");
   carte(s, 0.6, 1.6, 3.9, 4.9, "Coût", ["Une astreinte pour approuver les déploiements", "Des exceptions Checkov à relire", "Une PR à relire pour chaque montée majeure"]);
   carte(s, 4.7, 1.6, 3.9, 4.9, "Prouvé", [{ t: "Publication signée, SBOM et provenance vérifiés (run vert)", c: VERT }, { t: "Déploiement sur Azure par digest, approuvé par un salarié : le service répond (/health 200)", c: VERT }, "PR dangereuse bloquée par les contrôles"], VERT);
-  carte(s, 8.8, 1.6, 3.9, 4.9, "Limites", [{ t: "Pas d'application Entra ID : aucun agent ne peut encore obtenir de jeton", c: AMBRE }, { t: "Dérive de nuit limitée au stockage", c: AMBRE }, "E6 écartée : traces d'audit seulement"], AMBRE);
+  carte(s, 8.8, 1.6, 3.9, 4.9, "Limites", [{ t: "Pas d'application Entra ID : aucun agent ne peut encore obtenir de jeton", c: AMBRE }, { t: "Dérive de nuit en échec : l'identité de lecture ne suffit pas", c: AMBRE }, "E6 écartée : traces d'audit seulement"], AMBRE);
 }
 
 await pres.writeFile({ fileName: sortie });
