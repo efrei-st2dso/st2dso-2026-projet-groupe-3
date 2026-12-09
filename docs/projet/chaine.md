@@ -4,7 +4,7 @@
 
 ![Architecture de l'infrastructure en production](architecture.svg)
 
-Composants : une Container App (API) et un job planifié (purge) qui partagent la même image, un compte de stockage Blob privé, des alertes Azure Monitor avec un groupe d'actions (e-mail). Flux : candidats et agents en HTTPS vers l'API ; l'API et le job vers le stockage ; l'API vers Entra ID pour les clés publiques de vérification des jetons ; le pipeline vers Azure par OIDC. Identités : identité managée de l'API et du job (rôle *Storage Blob Data Contributor* sur le seul compte de stockage), identité fédérée du pipeline limitée à l'environnement `production`, comptes Entra des agents. Aucun secret n'existe dans la chaîne.
+Composants : une Container App (API) et un job planifié (purge) qui partagent la même image, un compte de stockage Blob privé. Flux : candidats et agents en HTTPS vers l'API ; l'API et le job vers le stockage ; l'API vers Entra ID pour les clés publiques de vérification des jetons ; le pipeline vers Azure par OIDC. Identités : identité managée de l'API et du job (rôle *Storage Blob Data Contributor* sur le seul compte de stockage), identité fédérée du pipeline limitée à l'environnement `production`, comptes Entra des agents. Aucun secret n'existe dans la chaîne.
 
 ## Chaîne, du commit à l'exploitation
 
@@ -18,7 +18,7 @@ flowchart LR
   F --> G[Vérification du digest<br/>puis plan Terraform]
   G --> H[Règles Rego sur le plan]
   H --> I[Apply par digest]
-  I --> J[Exploitation :<br/>alertes 4xx/5xx, audit]
+  I --> J[Exploitation :<br/>traces d'audit]
   K[nightly.yml : scan des CVE,<br/>dérive Terraform] -.-> J
   L[Dependabot<br/>correction automatique] -.-> B
 ```
@@ -38,16 +38,15 @@ Un contrôle **bloque** quand il peut s'appuyer sur un fait vérifiable sans jug
 | SBOM CycloneDX | PR, main | Rien : nomenclature de l'image (138 composants) | Ne bloque pas | E3 : répondre « sommes-nous touchés ? » sans rouvrir l'image ; conservé en artefact et attaché à l'image |
 | `terraform fmt` et `validate` | PR | Code d'infrastructure invalide | Bloque | Échec garanti plus tard, autant l'avoir à la PR |
 | Checkov | PR | Configuration Azure à risque connue | Bloque (7 exceptions justifiées dans `.checkov.yaml`) | Scanner générique ; les exceptions sont explicites, relues en PR (E5) |
-| `conftest verify` (12 tests) | PR | Règles Rego R1 à R7 qui n'interdisent plus ce qu'elles doivent interdire | Bloque | Une règle non testée peut être désactivée sans que personne le voie |
+| `conftest verify` (11 tests) | PR | Règles Rego R1 à R6 qui n'interdisent plus ce qu'elles doivent interdire | Bloque | Une règle non testée peut être désactivée sans que personne le voie |
 | Signature, SBOM, provenance | main | Rien : produit la preuve de l'origine (commit, workflow, runner), vérifiée dans le même run | Bloque si la vérification échoue | E3 (décision 3) |
 | Vérification de l'image avant plan | Déploiement | Image dont la signature ou la provenance ne vient pas de `release.yml` sur `main` | Bloque | Un registre compromis ne suffit pas pour déployer (M10) |
-| Règles Rego sur le plan réel | Déploiement | Configuration dangereuse du plan : HTTP, TLS, stockage public, clé de compte, secret, tag mobile, identité absente, alerte absente | Bloque avant apply | E5 : le plan est ce qui sera réellement créé, scanné après les variables résolues |
+| Règles Rego sur le plan réel | Déploiement | Configuration dangereuse du plan : HTTP, TLS, stockage public, clé de compte, secret, tag mobile, identité absente | Bloque avant apply | E5 : le plan est ce qui sera réellement créé, scanné après les variables résolues |
 | Approbation de l'environnement `production` | Déploiement | Rien : décision humaine d'un salarié autre que l'auteur | Bloque | E1 : le deuxième regard sur le déploiement, pas seulement sur le code |
 | Dependabot + fusion automatique | Continu | Dépendance, image de base, action ou module Terraform en retard ou vulnérable | Alerte (PR) puis fusion si verts, hors majeures | E4 : tenir 72 h week-end compris sans attendre une personne (décision 1) |
 | Scan nocturne Trivy | Périodique (04:17 UTC) | Vulnérabilité CRITICAL avec correctif publiée **après** la publication | Alerte (issue + échec du run) | E4 : une CVE publiée samedi n'a pas de commit pour la déclencher |
 | Plan `refresh-only` nocturne | Périodique (04:17 UTC) | Modification manuelle dans Azure | Alerte (issue + échec du run) | E5 : bloquer est impossible, la modification a déjà eu lieu |
-| Alertes Azure Monitor | Exploitation | Rafale de 4xx (jeton rejoué, liens devinés), erreurs 5xx | Alerte (e-mail à l'astreinte) | E6 : une personne est prévenue (décision 5) |
-| Traces d'audit applicatives | Exploitation | Lecture de document, décision, accès refusé, lien inconnu | Journal | Permet de reconstituer ce qu'une alerte annonce |
+| Traces d'audit applicatives | Exploitation | Lecture de document, décision, accès refusé, lien inconnu | Journal | Permet d'enquêter après coup (détection en production hors périmètre : E6 écartée) |
 
 ### Résultats
 
@@ -62,7 +61,7 @@ Premier run de la PR (`afb2fdf`) : <https://github.com/efrei-st2dso/st2dso-2026-
 | 78 HIGH sans correctif (util-linux, krb5, ncurses, systemd…) | Trivy – image | Accepté | Paquets de l'image de base, non exposés (pas de `mount`, de KDC ni de shell dans le service ; utilisateur sans privilèges). Dependabot propose le nouveau digest de base dès que Debian publie | [run 2](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983) |
 | Checkov : 9 échecs sur 7 contrôles (14 réussis) | Checkov | Accepté pour 7 contrôles, 0 échec restant | `CKV_AZURE_59`, `CKV2_AZURE_33` : pas de réseau privé dans l'environnement partagé, l'accès repose sur Entra ID et l'absence de clé. `CKV_AZURE_33` : pas de files d'attente. `CKV_AZURE_206` : LRS suffisant pour des données de test. `CKV2_AZURE_38` : pas de suppression récupérable, car les documents doivent vraiment disparaître à J+30. `CKV2_AZURE_21` : lecture tracée par l'application. `CKV2_AZURE_1` : clés gérées par Microsoft | [`.checkov.yaml`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/.checkov.yaml), [run 1](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48094751589) |
 | Aucune trace de **qui lit quel document** (motif de `CKV2_AZURE_21`) | Revue du run Checkov | Corrigé | Ajout de la trace `evenement_audit=lecture_document` et de son test | [`b00d2e7`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/commit/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a) |
-| Gitleaks : aucun secret ; tests : 21 réussis ; `conftest verify` : 12 réussis ; `terraform validate` : valide | Gitleaks, pytest, Rego, Terraform | Rien à corriger | — | [run 2](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983) |
+| Gitleaks : aucun secret ; tests : 21 réussis ; `conftest verify` : 12 réussis (11 depuis le retrait de la règle R7, liée à E6) ; `terraform validate` : valide | Gitleaks, pytest, Rego, Terraform | Rien à corriger | — | [run 2](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983) |
 | PR de démonstration volontairement dangereuse (dépendance `requests==2.19.0`, conteneur de documents public) : **bloquée** par la revue des dépendances (« vulnerable packages »), Checkov (`CKV_AZURE_34`), les tests et le build (conflit de dépendances) ; Gitleaks vert | Dependency review, Checkov, tests, image | Rien à corriger : la PR n'a jamais été fusionnée | Preuve que les contrôles bloquent réellement ce qu'ils annoncent ; sert de démo (`demo-secours.mp4`, enregistrement réel du navigateur) | [run rouge](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48100265457), [PR n°2](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/pull/2) |
 | Publication, signature, SBOM attaché, provenance, vérification des trois : exécutés sur `main` après la fusion, tous verts | `release.yml` (job `image`) | Rien à corriger | Preuve de l'origine de l'image produite par le workflow, vérifiée dans le même run | [run de publication](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48121415027) |
 | Déploiement, scan nocturne, dérive : non encore exécutés | `release.yml` (job `deploiement`), `nightly.yml` | En attente | Le déploiement exige la configuration Azure de `mise-en-service.md` (identités fédérées du formateur) ; le même mécanisme a été prouvé au TP 4 : [déploiement refusé sur image non signée](https://github.com/efrei-st2dso/st2dso-2026-groupe-3/actions/runs/48077267437), [déploiement réussi](https://github.com/efrei-st2dso/st2dso-2026-groupe-3/actions/runs/48077797293) | — |

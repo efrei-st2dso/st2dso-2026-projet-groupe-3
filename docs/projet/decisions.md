@@ -121,7 +121,7 @@ E5 : une configuration dangereuse ne se déploie pas, et une modification à la 
 
 ### Choix
 
-**C**. Sept règles propres au service (R1 à R7 : HTTP, TLS, stockage public ou à clé de compte, secret, image sans digest, identité managée, alerte de détection) sont testées en CI (12 tests : au moins un refus par règle et un plan sain) et évaluées sur le **plan réel** avant l'apply. Checkov complète avec 7 exceptions écrites et justifiées dans `.checkov.yaml`. Le plan `refresh-only` nocturne ouvre une issue quand l'état et Azure divergent.
+**C**. Six règles propres au service (R1 à R6 : HTTP, TLS, stockage public ou à clé de compte, secret, image sans digest, identité managée) sont testées en CI (12 tests : au moins un refus par règle et un plan sain) et évaluées sur le **plan réel** avant l'apply. Checkov complète avec 7 exceptions écrites et justifiées dans `.checkov.yaml`. Le plan `refresh-only` nocturne ouvre une issue quand l'état et Azure divergent.
 
 ### Options écartées et pourquoi
 
@@ -139,36 +139,37 @@ E5 : une configuration dangereuse ne se déploie pas, et une modification à la 
 
 [`policy/coffre.rego`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/policy/coffre.rego) et [`coffre_test.rego`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/policy/coffre_test.rego), [`.checkov.yaml`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/.checkov.yaml), `conftest verify` : 12 tests réussis et Checkov bloquant à 0 échec dans le [run](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983). Le premier run, où Checkov remontait 9 échecs, est [ici](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48094751589). Dérive : job `derive` de `nightly.yml` (non encore exécuté).
 
-## 5. Décision libre : détecter une attaque en production et prévenir une personne (E6)
+## 5. Décision libre : protéger les données des candidats dans le service (liens, cloisonnement, conservation)
+
+L'exigence E6 (détection d'une attaque en production) est écartée pour ce projet, sur indication du formateur. La seconde décision libre porte sur ce qui protège réellement les dossiers : le service lui-même.
 
 ### Contexte
 
-E6 : une attaque est détectée et une personne est prévenue. Les attaques plausibles contre ce service sont un jeton d'agent rejoué, des liens de dépôt devinés, un dossier ciblé par énumération, un dépôt de fichiers piégés, un déni de service.
+Le client a déjà subi une fuite de centaines de dossiers par une boîte e-mail compromise. Le service doit donc éviter qu'un lien ou un jeton volé donne accès à plus que nécessaire : le candidat dépose sans compte, l'agent consulte avec son compte Entra ID, et personne d'autre ne doit rien lire.
 
 ### Options étudiées
 
-- A. Journaux seuls, consultés après coup.
-- B. Log Analytics avec requêtes KQL planifiées sur les journaux de l'application.
-- C. Microsoft Defender for Cloud / Sentinel.
-- D. Alertes Azure Monitor sur les métriques de la plateforme (nombre de 4xx et de 5xx de l'application), groupe d'actions par e-mail, et traces applicatives structurées pour l'enquête.
+- A. Dépôt direct dans le stockage par un lien signé (SAS) remis au candidat.
+- B. Dépôt par l'API avec un jeton aléatoire dans le lien, dont seule l'empreinte est conservée ; accès des agents par leur jeton Entra ID, validé par l'API.
+- C. Un compte par candidat dans le service.
 
 ### Choix
 
-**D**. Deux alertes sur la Container App (plus de 30 réponses 4xx en 5 minutes ; plus de 5 réponses 5xx en 5 minutes) envoient un e-mail à l'astreinte. L'application journalise des événements structurés : `acces_refuse`, `auth_invalide`, `lien_inconnu`, `depot_type_refuse`, `lecture_document`, `decision`, `purge`. Une règle Rego (R7) refuse tout plan qui déploie le service sans alerte.
+**B**. Le lien contient un jeton de 256 bits ; seule son empreinte SHA-256 est stockée, donc une lecture du stockage ne permet pas de forger un lien. Le lien expire après 14 jours et se ferme dès la décision. Le type du fichier est vérifié sur son contenu (PDF, PNG, JPEG), la taille est limitée (5 Mo, 10 documents) et le nom de stockage est généré, jamais celui du client. Un agent ne voit que ses dossiers : un dossier d'un autre agent répond 404, comme un dossier absent. Les jetons Entra ID sont vérifiés par signature (RS256), audience et émetteur ; sans configuration, le service refuse tout (échec fermé). Un job quotidien supprime les documents 30 jours après la décision. Le stockage n'a aucune clé de compte : l'accès se fait par identité managée.
 
 ### Options écartées et pourquoi
 
-- A : personne n'est prévenu, c'est le contraire de E6.
-- B : les journaux de l'application vont dans l'espace de travail de l'environnement partagé, que l'identité du groupe ne peut pas interroger ; en créer un autre dupliquerait les journaux (et les noms des candidats).
-- C : coût et périmètre disproportionnés pour un service de cette taille, et droits d'abonnement que le groupe n'a pas.
+- A : un lien SAS donne un accès direct au stockage, sans contrôle de type de fichier ni de limite, et exigerait une clé de compte ou une délégation que la règle R2 interdit.
+- C : alourdit le candidat (création de compte) pour un dépôt ponctuel, et crée des mots de passe à protéger.
 
 ### Risque accepté
 
-- Les seuils (30 et 5) sont posés sans trafic réel : trop bas, l'astreinte est submergée ; trop hauts, une attaque lente passe.
-- Un agent légitime au jeton volé qui lit des dossiers sans erreur ne déclenche aucune alerte : seule la trace `lecture_document` permet de le retrouver après coup.
-- Une alerte e-mail suppose qu'une personne la lise : pas de rotation d'astreinte ni de relance outillées.
-- L'adresse e-mail est une variable du dépôt (`ALERT_EMAIL`) ; non renseignée, le déploiement ne se fait pas.
+- Le lien n'est pas lié à une personne : quiconque le possède peut déposer pendant 14 jours (il ne peut rien lire).
+- Un dossier qui n'est jamais décidé n'est jamais purgé (la conservation court à partir de la décision).
+- La purge supprime les documents, pas la fiche du dossier (nom du candidat et décision restent).
+- Le chiffrement du stockage est géré par Microsoft, sans clé propre au client (exception Checkov `CKV2_AZURE_1` justifiée).
+- Aucune détection d'attaque en production : E6 est hors périmètre. Seules des traces d'audit structurées (`lecture_document`, `decision`, `acces_refuse`, `lien_inconnu`) permettent une enquête après coup.
 
 ### Trace (commit ou run)
 
-[`infra/main.tf`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/infra/main.tf) (groupe d'actions, deux alertes), règle R7 et son test, [`app/coffre/service.py`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/app/coffre/service.py) et [`api.py`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a/app/coffre/api.py) (traces), tests `test_la_lecture_d_un_document_est_tracee` et `test_un_acces_refuse_est_trace` dans le [run](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983). Le déclenchement réel d'une alerte n'a pas été démontré (pas de déploiement Azure à ce stade).
+[`app/coffre/service.py`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/main/app/coffre/service.py) et [`auth.py`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/main/app/coffre/auth.py), [`infra/main.tf`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/main/infra/main.tf) (stockage sans clé, identités managées), et les 21 tests de [`app/tests/test_coffre.py`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/blob/main/app/tests/test_coffre.py) (dont `test_le_jeton_du_lien_n_est_pas_stocke_en_clair`, `test_un_autre_agent_ne_voit_ni_ne_lit_le_dossier`, `test_refuse_un_executable_deguise_en_pdf`, `test_lien_expire`, `test_lien_ferme_apres_decision`, `test_purge_apres_30_jours_seulement`, `test_pas_de_purge_sans_decision`) verts dans le [run de la PR](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983).

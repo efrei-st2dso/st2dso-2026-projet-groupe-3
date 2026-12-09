@@ -5,7 +5,7 @@ Service de dépôt de pièces justificatives, livré et exploité par une chaîn
 | Dossier | Contenu |
 |---|---|
 | `app/` | API du coffre (FastAPI), tests, Dockerfile |
-| `infra/` | Terraform : stockage, Container App, job de purge, alertes |
+| `infra/` | Terraform : stockage, Container App, job de purge |
 | `policy/` | Règles Rego sur le plan Terraform, et leurs tests |
 | `.github/workflows/` | `ci.yml` (PR), `release.yml` (main : publication, signature, déploiement), `nightly.yml` (CVE, dérive), `dependabot-auto.yml` |
 | `scripts/` | Installation des outils (versions et SHA-256 fixés), protections du dépôt |

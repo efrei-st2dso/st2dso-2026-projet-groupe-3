@@ -15,8 +15,6 @@ app_saine := {
 	}},
 }
 
-alerte := {"address": "azurerm_monitor_metric_alert.a", "type": "azurerm_monitor_metric_alert", "change": {"after": {}}}
-
 stockage_sain := {
 	"address": "azurerm_storage_account.coffre",
 	"type": "azurerm_storage_account",
@@ -33,14 +31,14 @@ avec(ressources) := {"resource_changes": ressources}
 # --- Plan sain : aucun refus --------------------------------------------------------
 
 test_plan_sain_accepte if {
-	count(deny) == 0 with input as avec([app_saine, alerte, stockage_sain])
+	count(deny) == 0 with input as avec([app_saine, stockage_sain])
 }
 
 # --- R1 -----------------------------------------------------------------------------
 
 test_r1_refuse_http_expose if {
 	r := object.union(app_saine, {"change": {"after": {"ingress": [{"external_enabled": true, "allow_insecure_connections": true}]}}})
-	denied := deny with input as avec([r, alerte])
+	denied := deny with input as avec([r])
 	some msg in denied
 	startswith(msg, "R1")
 }
@@ -88,7 +86,7 @@ test_r3_refuse_cle_de_compte_active if {
 
 test_r4_refuse_secret_dans_l_application if {
 	r := object.union(app_saine, {"change": {"after": {"secret": [{"name": "cle", "value": "x"}]}}})
-	some msg in deny with input as avec([r, alerte])
+	some msg in deny with input as avec([r])
 	startswith(msg, "R4")
 }
 
@@ -96,7 +94,7 @@ test_r4_refuse_secret_dans_l_application if {
 
 test_r5_refuse_image_par_tag if {
 	r := object.union(app_saine, {"change": {"after": {"template": [{"container": [{"name": "api", "image": "ghcr.io/efrei-st2dso/coffre:latest"}]}]}}})
-	some msg in deny with input as avec([r, alerte])
+	some msg in deny with input as avec([r])
 	startswith(msg, "R5")
 }
 
@@ -104,13 +102,7 @@ test_r5_refuse_image_par_tag if {
 
 test_r6_refuse_application_sans_identite if {
 	r := object.union(app_saine, {"change": {"after": {"identity": []}}})
-	some msg in deny with input as avec([r, alerte])
+	some msg in deny with input as avec([r])
 	startswith(msg, "R6")
 }
 
-# --- R7 -----------------------------------------------------------------------------
-
-test_r7_refuse_service_sans_alerte if {
-	some msg in deny with input as avec([app_saine])
-	startswith(msg, "R7")
-}

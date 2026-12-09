@@ -23,11 +23,6 @@ variable "auth_audience" {
   type        = string
 }
 
-variable "alert_email" {
-  description = "Adresse de la personne prévenue en cas d'attaque détectée (E6)"
-  type        = string
-}
-
 variable "container_app_environment_name" {
   description = "Environnement Container Apps partagé, créé par le formateur"
   type        = string
