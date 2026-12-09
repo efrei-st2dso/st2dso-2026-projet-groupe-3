@@ -98,14 +98,12 @@ jobs:
         working-directory: infra
         run: |
           set +e
-          # L'identité de lecture ne peut pas rafraîchir les Container Apps (listSecrets) : la comparaison porte sur le stockage et ses rôles.
+          # L'identité de lecture ne peut pas rafraîchir les Container Apps (listSecrets) : la comparaison porte sur le compte de stockage et ses conteneurs (les rôles dépendent des applications).
           terraform plan -refresh-only -lock=false -detailed-exitcode -no-color \
             -target=azurerm_storage_account.coffre \
             -target=azurerm_storage_container.dossiers \
             -target=azurerm_storage_container.jetons \
-            -target=azurerm_storage_container.documents \
-            -target=azurerm_role_assignment.api_stockage \
-            -target=azurerm_role_assignment.purge_stockage | tee derive.txt
+            -target=azurerm_storage_container.documents | tee derive.txt
           code=${PIPESTATUS[0]}
           echo "code=$code" >> "$GITHUB_OUTPUT"
           [ "$code" = "1" ] && exit 1

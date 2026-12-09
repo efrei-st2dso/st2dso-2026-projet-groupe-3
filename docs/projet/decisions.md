@@ -141,7 +141,7 @@ E5 : une configuration dangereuse ne se déploie pas, et une modification à la 
 
 - Les règles lisent le plan, pas Azure : un réglage non couvert par une règle passe. La couverture est celle des six règles.
 - La dérive est repérée la nuit suivante, pas à l'instant : une modification manuelle peut durer jusqu'à 24 h avant d'être signalée.
-- La comparaison nocturne ne couvre que le stockage et ses rôles : l'identité de lecture fournie ne peut pas rafraîchir les Container Apps. Le plan réel et les règles sont évalués à chaque déploiement.
+- La comparaison nocturne ne couvre que le compte de stockage et ses conteneurs : l'identité de lecture fournie ne peut pas rafraîchir les Container Apps. Le plan réel et les règles sont évalués à chaque déploiement.
 
 ### Trace (commit ou run)
 
