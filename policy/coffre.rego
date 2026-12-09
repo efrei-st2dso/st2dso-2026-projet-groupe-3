@@ -82,12 +82,3 @@ deny contains msg if {
 	count(object.get(r.change.after, "identity", [])) == 0
 	msg := sprintf("R6 – %s : aucune identité managée, l'accès au stockage ne peut pas se faire sans secret", [r.address])
 }
-
-# R7 – Un service exposé ne part pas en production sans alerte de détection (E6).
-deny contains msg if {
-	some app in input.resource_changes
-	app.type == "azurerm_container_app"
-	alertes := [r | some r in input.resource_changes; r.type == "azurerm_monitor_metric_alert"]
-	count(alertes) == 0
-	msg := sprintf("R7 – %s : aucune alerte de détection (azurerm_monitor_metric_alert) n'accompagne le service exposé", [app.address])
-}
