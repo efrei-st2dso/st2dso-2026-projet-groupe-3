@@ -16,15 +16,18 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - id: meta
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Approuver et fusionner dès que les contrôles sont verts (patch et mineures)
-        if: steps.meta.outputs.update-type != 'version-update:semver-major'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.html_url }}
+          TITRE: ${{ github.event.pull_request.title }}
         run: |
+          # Le titre Dependabot est « Bump x from A to B » : la version majeure est le premier nombre.
+          de=$(sed -nE 's/.* from v?([0-9]+)[.0-9a-zA-Z-]* to v?([0-9]+).*//p' <<<"$TITRE")
+          vers=$(sed -nE 's/.* from v?([0-9]+)[.0-9a-zA-Z-]* to v?([0-9]+).*//p' <<<"$TITRE")
+          if [ -z "$de" ] || [ "$de" != "$vers" ]; then
+            echo "Mise à jour majeure ou titre non reconnu : relecture humaine."
+            exit 0
+          fi
           gh pr review --approve "$PR"
           gh pr merge --auto --squash "$PR"
