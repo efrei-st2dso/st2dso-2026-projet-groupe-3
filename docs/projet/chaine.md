@@ -48,6 +48,10 @@ Un contrôle **bloque** quand il peut s'appuyer sur un fait vérifiable sans jug
 | Plan `refresh-only` nocturne | Périodique (04:17 UTC) | Modification manuelle dans Azure | Alerte (issue + échec du run) | E5 : bloquer est impossible, la modification a déjà eu lieu |
 | Traces d'audit applicatives | Exploitation | Lecture de document, décision, accès refusé, lien inconnu | Journal | Permet d'enquêter après coup (détection en production hors périmètre : E6 écartée) |
 
+### Budget de minutes d'exécution
+
+Mesuré sur les runs réels du dépôt (somme des durées des jobs, qui tournent en parallèle) : une pull request consomme environ 2 minutes (tests 12 s, Gitleaks 4 s, revue des dépendances 7 s, image 39 s, infrastructure 38 s), une fusion sur `main` environ 2 minutes (publication signée), et chaque nuit le scan des CVE et le plan de dérive quelques minutes (le plan de dérive ne tourne qu'une fois Azure configuré). Les mises à jour de Dependabot ajoutent une exécution de la pull request par montée de version. Le budget exact sera confirmé en séance ; ces mesures permettent d'y répondre. Les contrôles ne tournent qu'à l'ouverture ou à la mise à jour d'une pull request et sur `main`, jamais à chaque push de branche sans PR. Pas de cache d'outils pour l'instant : c'est un levier si le budget est serré.
+
 ### Résultats
 
 Premier run de la PR (`afb2fdf`) : <https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48094751589>. Run après corrections (`b00d2e7`), tous les contrôles verts : <https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983>.

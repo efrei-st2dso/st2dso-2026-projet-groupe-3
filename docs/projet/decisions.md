@@ -2,6 +2,14 @@
 
 Les liens « commit » pointent vers le commit [`b00d2e7`](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/commit/b00d2e7af5e46211c1c2e9a60f7328b1d87bda3a) de la pull request n°1 ; les « run » vers [le run vert de cette PR](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-3/actions/runs/48095186983). Ce qui ne peut s'exécuter qu'après la fusion sur `main` ou avec la configuration Azure est dit comme tel.
 
+## Plateforme retenue (choix libre, justifié)
+
+**GitHub** (dépôt, Actions, GHCR, Dependabot) pour le code et le pipeline ; **Azure** (Container Apps, stockage Blob, Entra ID) et **Terraform** pour l'exécution.
+
+- *Pourquoi* : GitHub Actions parle nativement OIDC à Azure (aucun secret de déploiement), GHCR et la signature sans clé s'y intègrent, et Dependabot, le secret scanning et la protection de branche couvrent E1, E2 et E4 sans outil de plus. Azure apporte des identités managées (aucune clé de stockage) et Entra ID, que les agents d'une entreprise utilisent déjà. Un environnement Container Apps partagé et un état Terraform commun sont fournis par le formateur : le groupe n'a pas à payer ni à opérer un cluster.
+- *Écarté* : un PaaS à tableau de bord (secrets saisis à la main, pas d'identité managée) ; un cluster Kubernetes ou des machines à nous (charge d'exploitation disproportionnée pour trois salariés et un développeur de l'ESN) ; un autre cloud public (même modèle, mais il fallait tout reconstruire sans gain pour les exigences).
+- *Risque accepté* : dépendance à l'abonnement du formateur (les identités fédérées de ce dépôt doivent être créées par lui, voir `mise-en-service.md`), et à GitHub, Sigstore et Entra ID comme tiers de confiance.
+
 ## 1. Ce qui bloque la mise en production (E1, E4)
 
 ### Contexte
