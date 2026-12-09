@@ -49,6 +49,7 @@ gh api -X PUT "repos/$REPO/environments/production" --input - <<JSON
 {
   "reviewers": [$reviewers],
   "prevent_self_review": true,
+  "can_admins_bypass": false,
   "deployment_branch_policy": {"protected_branches": true, "custom_branch_policies": false}
 }
 JSON

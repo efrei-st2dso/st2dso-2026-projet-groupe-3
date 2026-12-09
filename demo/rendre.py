@@ -1,4 +1,4 @@
-"""Génère le support de présentation (PDF) et la vidéo de secours de la démo à partir des captures réelles.
+"""Génère le support de présentation (PDF) et la vidéo de la démo à partir des captures réelles.
 
 Entrées : demo/captures/scenario.json (échanges réels avec le service), demo/captures/captures.json (journaux,
 runs GitHub Actions). Sorties : docs/projet/presentation.pdf et, dans le dossier de travail, diaporama.mp4 (version diaporama, non livrée : la vidéo livrée est l'enregistrement réel de demo/enregistrer.mjs).

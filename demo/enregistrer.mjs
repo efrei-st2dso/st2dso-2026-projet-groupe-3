@@ -32,6 +32,7 @@ async function legende(texte) {
     }
     d.textContent = t;
   }, texte);
+  await pause(2500);
 }
 
 
@@ -74,7 +75,7 @@ await page.goto(`${BASE}/docs`);
 await page.waitForSelector(".opblock");
 await page.addStyleTag({ content: "body{zoom:1.3;padding-bottom:90px} .swagger-ui .scheme-container{padding:8px 0} .information-container{display:none} .swagger-ui .curl-command,.swagger-ui .request-url,.swagger-ui .response-controls,.swagger-ui tr[data-param-name=authorization],.swagger-ui .responses-inner h4,.swagger-ui table.responses-table:not(.live-responses-table){display:none !important} .swagger-ui .live-responses-table .response-col_links{display:none}" });
 await legende("Le service Portelune tourne : voici son API (démo locale, authentification Entra ID simulée)");
-await pause(3500);
+await pause(5000);
 
 await legende("1. L'agent s'authentifie avec son jeton Entra ID, puis crée une demande de dossier");
 await autoriser(jetons.agent1);
@@ -86,7 +87,7 @@ await executer(creer);
 const reponse = await creer.locator(".live-responses-table .microlight").first().textContent();
 const dossier = JSON.parse(reponse.replace(/^[^{]*/, ""));
 const jetonLien = dossier.lien_depot.split("/").pop();
-await pause(3800);
+await pause(9000);
 
 await legende("2. Le candidat, sans compte, dépose sa pièce avec le lien reçu : un PDF est accepté");
 const depot = operation("POST", "/depot/{token}");
@@ -96,13 +97,13 @@ await depot.locator('input[placeholder="token"]').fill(jetonLien);
 await depot.locator('input[type=file]').setInputFiles(cni);
 await pause(600);
 await executer(depot);
-await pause(3800);
+await pause(9000);
 
 await legende("3. Un exécutable renommé en .pdf est refusé : le type est vérifié sur le contenu");
 await depot.locator('input[type=file]').setInputFiles(facture);
 await pause(600);
 await executer(depot);
-await pause(4200);
+await pause(9000);
 
 await legende("4. Un autre agent demande ce dossier : 404, comme s'il n'existait pas");
 await autoriser(jetons.agent2);
@@ -111,12 +112,12 @@ await lire.scrollIntoViewIfNeeded();
 await ouvrir(lire);
 await lire.locator('input[placeholder="dossier_id"]').fill(dossier.id);
 await executer(lire);
-await pause(4200);
+await pause(9000);
 
 await legende("5. L'agent en charge, lui, voit le dossier et sa pièce");
 await autoriser(jetons.agent1);
 await executer(lire);
-await pause(4800);
+await pause(9000);
 
 // ---------- Partie 2 : un contrôle de la chaîne en action ----------
 async function aller(url, texte, y = 0, attente = 2600) {
@@ -126,10 +127,10 @@ async function aller(url, texte, y = 0, attente = 2600) {
   if (y) await page.evaluate((v) => window.scrollTo({ top: v, behavior: "smooth" }), y);
   await pause(attente);
 }
-await aller(RUN_ROUGE, "Une PR volontairement dangereuse (dépendance vulnérable, conteneur public) : le run est rouge", 0, 4500);
-await aller(RUN_ROUGE, "La revue des dépendances, les tests et Checkov arrêtent la PR : le motif est écrit dans le run", 380, 4800);
-await aller(`${REPO}/pull/2/checks`, "Sur la PR : 4 contrôles sur 5 en échec, la fusion est refusée", 0, 4500);
-await aller(RUN_RELEASE, "Sur main, après fusion : l'image est signée, le SBOM et la provenance sont attachés et vérifiés (run vert)", 0, 5000);
+await aller(RUN_ROUGE, "Une PR volontairement dangereuse (dépendance vulnérable, conteneur public) : le run est rouge", 0, 8500);
+await aller(RUN_ROUGE, "La revue des dépendances, les tests et Checkov arrêtent la PR : le motif est écrit dans le run", 380, 9500);
+await aller(`${REPO}/pull/2/checks`, "Sur la PR : 4 contrôles sur 5 en échec, la fusion est refusée", 0, 8500);
+await aller(RUN_RELEASE, "Sur main, après fusion : l'image est signée, le SBOM et la provenance sont attachés et vérifiés (run vert)", 0, 9500);
 
 await contexte.close();
 await navigateur.close();
