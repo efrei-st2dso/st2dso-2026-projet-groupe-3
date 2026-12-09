@@ -32,7 +32,7 @@ E1 : personne ne fait arriver seul du code en production, et le développeur de 
 - Le respect des 72 h le week-end dépend de la disponibilité d'un salarié d'astreinte pour approuver le déploiement ; il n'y a pas de déploiement sans humain, par choix.
 - Les mises à jour mineures et correctifs de Dependabot sont fusionnés sans relecture humaine : une version malveillante qui passe les tests, Dependency review et Trivy irait jusqu'à la PR d'approbation de déploiement. Les montées majeures sont relues.
 - Deux salariés peuvent s'entendre. Aucune règle technique ne l'empêche.
-- Les protections de `main` et de l'environnement s'appliquent avec `scripts/appliquer-protections.sh`, lancé par un administrateur **après** la première fusion (les contrôles obligatoires doivent exister). Avant cela, la règle est celle du dépôt, pas encore celle du serveur.
+- Les protections de `main` et de l'environnement ont été appliquées le 08/12 avec `scripts/appliquer-protections.sh`, après la première fusion (les contrôles obligatoires devaient exister). Limite : les administrateurs du dépôt peuvent contourner l'approbation de l'environnement `production` (réglage GitHub), et le compte du développeur de l'ESN doit être rétrogradé de « admin » à « write » pour que E1 tienne.
 
 ### Trace (commit ou run)
 
@@ -121,7 +121,7 @@ E5 : une configuration dangereuse ne se déploie pas, et une modification à la 
 
 ### Choix
 
-**C**. Six règles propres au service (R1 à R6 : HTTP, TLS, stockage public ou à clé de compte, secret, image sans digest, identité managée) sont testées en CI (12 tests : au moins un refus par règle et un plan sain) et évaluées sur le **plan réel** avant l'apply. Checkov complète avec 7 exceptions écrites et justifiées dans `.checkov.yaml`. Le plan `refresh-only` nocturne ouvre une issue quand l'état et Azure divergent.
+**C**. Six règles propres au service (R1 à R6 : HTTP, TLS, stockage public ou à clé de compte, secret, image sans digest, identité managée) sont testées en CI (11 tests : au moins un refus par règle et un plan sain) et évaluées sur le **plan réel** avant l'apply. Checkov complète avec 7 exceptions écrites et justifiées dans `.checkov.yaml`. Le plan `refresh-only` nocturne ouvre une issue quand l'état et Azure divergent.
 
 ### Options écartées et pourquoi
 
@@ -131,8 +131,8 @@ E5 : une configuration dangereuse ne se déploie pas, et une modification à la 
 
 ### Risque accepté
 
-- Les règles lisent le plan, pas Azure : un réglage non couvert par une règle passe. La couverture est celle des sept règles.
-- La dérive est repérée la nuit suivante, pas à l'instant : une modification manuelle peut durer jusqu'à 24 h avant l'alerte.
+- Les règles lisent le plan, pas Azure : un réglage non couvert par une règle passe. La couverture est celle des six règles.
+- La dérive est repérée la nuit suivante, pas à l'instant : une modification manuelle peut durer jusqu'à 24 h avant d'être signalée.
 - Le scan de dérive et le plan réel demandent la configuration Azure (`mise-en-service.md`) ; sans elle, seuls les tests des règles et Checkov tournent.
 
 ### Trace (commit ou run)
